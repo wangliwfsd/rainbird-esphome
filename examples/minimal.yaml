@@ -12,12 +12,12 @@ esp32:
 
 logger:
 
-wifi:
-  ssid: example
-  password: example-password
+packages:
+  wifi_setup: !include ../packages/wifi-setup.yaml
 
 ota:
   - platform: esphome
+    password: !secret ota_password
 
 external_components:
   - source:
@@ -41,6 +41,7 @@ remote_receiver:
   rmt_symbols: 448
 
 rainbird:
+  id: rainbird_controller
   model: ESP-TM2
   zones:
     - zone: 1

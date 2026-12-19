@@ -1,0 +1,21 @@
+# One dashboard slot. Only its label is restored. A run is a one-shot command.
+text:
+  - platform: template
+    name: "Label${slot}"
+    mode: text
+    max_length: 64
+    optimistic: true
+    restore_value: true
+
+number:
+  - platform: template
+    name: "Run${slot}"
+    min_value: 1
+    max_value: 100
+    step: 1
+    optimistic: true
+    set_action:
+      - lambda: |-
+          if (id(controller_link).state && ${slot} <= id(zone_count).state &&
+              x >= 1 && x <= 100 && x == floorf(x))
+            id(rainbird_controller).run_zone(${slot}, uint32_t(x) * 60000U, false);

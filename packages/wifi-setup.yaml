@@ -1,0 +1,8 @@
+# Leave station credentials unset so the phone supplies them, including after OTA.
+wifi:
+  ap:
+    ssid: "RainBird Setup"
+    password: !secret wifi_ap_password
+    ap_timeout: 90s
+
+captive_portal:

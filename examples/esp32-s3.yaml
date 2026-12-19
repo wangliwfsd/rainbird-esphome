@@ -1,0 +1,124 @@
+# ESP32-S3 with 16 MB flash. Leave GPIO4/5 disconnected for Wi-Fi testing.
+
+esphome:
+  name: rainbird-s3
+  min_version: 2026.11.2
+  includes:
+    - ../packages/dashboard/reconfigure.h
+
+esp32:
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+logger:
+
+preferences:
+  flash_write_interval: 2s
+
+packages:
+  wifi_setup: !include ../packages/wifi-setup.yaml
+  zone1: !include {file: ../packages/dashboard/zone.yaml, vars: {slot: 1}}
+  zone2: !include {file: ../packages/dashboard/zone.yaml, vars: {slot: 2}}
+  zone3: !include {file: ../packages/dashboard/zone.yaml, vars: {slot: 3}}
+  zone4: !include {file: ../packages/dashboard/zone.yaml, vars: {slot: 4}}
+  zone5: !include {file: ../packages/dashboard/zone.yaml, vars: {slot: 5}}
+  zone6: !include {file: ../packages/dashboard/zone.yaml, vars: {slot: 6}}
+  zone7: !include {file: ../packages/dashboard/zone.yaml, vars: {slot: 7}}
+  zone8: !include {file: ../packages/dashboard/zone.yaml, vars: {slot: 8}}
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components:
+      - rainbird
+
+remote_transmitter:
+  pin: GPIO4
+  carrier_duty_percent: 100%
+  non_blocking: true
+
+remote_receiver:
+  pin: GPIO5
+  idle: 4ms
+  filter: 50us
+  receive_symbols: 448
+
+rainbird:
+  id: rainbird_controller
+  model: ESP-TM2
+  programs: []
+  zone_defaults:
+    valve_switch: false
+    run_duration_number: false
+  zones:
+    - zone: 1
+    - zone: 2
+    - zone: 3
+    - zone: 4
+    - zone: 5
+    - zone: 6
+    - zone: 7
+    - zone: 8
+
+web_server:
+  version: 3
+  port: 80
+  ota: false
+  auth:
+    type: digest
+    username: admin
+    password: !secret web_password
+  js_url: ""
+  css_url: ""
+  js_include: ../packages/dashboard/app.js
+  css_include: ../packages/dashboard/style.css
+
+binary_sensor:
+  - platform: gpio
+    id: setup_key
+    internal: true
+    pin:
+      number: GPIO0
+      mode: INPUT_PULLUP
+      inverted: true
+    filters:
+      - delayed_on: 5s
+      - delayed_off: 40ms
+    on_press:
+      - lambda: open_wifi_setup();
+  - platform: rainbird
+    connected:
+      id: controller_link
+      name: Controller
+    watering:
+      name: Watering
+
+sensor:
+  - platform: rainbird
+    active_zone:
+      name: Zone
+    remaining_time:
+      name: Remaining
+
+button:
+  - platform: rainbird
+    stop:
+      name: Stop
+
+number:
+  - platform: template
+    id: zone_count
+    name: ZoneCount
+    min_value: 4
+    max_value: 8
+    step: 1
+    initial_value: 4
+    optimistic: true
+    restore_value: true

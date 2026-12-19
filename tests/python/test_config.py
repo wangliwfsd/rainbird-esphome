@@ -23,7 +23,6 @@ def _esphome_version() -> tuple[int, int]:
 ESPHOME_VERSION = _esphome_version()
 
 COMMITTED = [
-    REPO / "examples/minimal.yaml",
     REPO / "examples/sniffer.yaml",
     REPO / "tests/components/rainbird/test.esp32-idf.yaml",
     REPO / "tests/components/rainbird/test.esp32-ard.yaml",
@@ -586,23 +585,25 @@ def test_refresh_interval_has_a_floor(tmp_path: Path):
     )
 
 
-def test_full_example_validates(tmp_path: Path):
-    # examples/full.yaml pulls the component and the actions package from GitHub. Point both at
-    # this checkout, so the example is checked against the code it ships with.
-    text = (REPO / "examples/full.yaml").read_text()
-    remote_package = "github://sjwright/rainbird-esphome/packages/ha-actions.yaml@main"
-    remote_source = "- source: github://sjwright/rainbird-esphome@main"
-    assert remote_package in text and remote_source in text
-    text = text.replace(remote_package, f"!include {REPO / 'packages/ha-actions.yaml'}")
-    text = text.replace(remote_source, f"- source: {{type: local, path: {COMPONENTS}}}")
-    text = text.replace("    refresh: 1d\n", "")
-    (tmp_path / "full.yaml").write_text(text)
-    (tmp_path / "secrets.yaml").write_text(
+@pytest.mark.parametrize("example", ["minimal.yaml", "full.yaml", "esp32-s3.yaml"])
+def test_phone_wifi_setup(tmp_path: Path, example: str):
+    # Validate with temporary keys, even on a fresh checkout without secrets.yaml.
+    examples = tmp_path / "examples"
+    examples.mkdir()
+    (tmp_path / "components").symlink_to(COMPONENTS, target_is_directory=True)
+    (tmp_path / "packages").symlink_to(REPO / "packages", target_is_directory=True)
+    shutil.copy(REPO / "examples" / example, examples)
+    (examples / "secrets.yaml").write_text(
         'api_encryption_key: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="\n'
-        "ota_password: example\nwifi_ssid: example\nwifi_password: example-password\n"
+        "web_password: example-web-password\n"
+        "ota_password: example\nwifi_ap_password: example-password\n"
     )
-    result = _run(tmp_path / "full.yaml", tmp_path)
+    result = _run(examples / example, tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr
+    assert "captive_portal:" in result.stdout
+    wifi = re.search(r"^wifi:\n((?:  .*\n)+)", result.stdout, re.MULTILINE)
+    assert wifi and "  ap:" in wifi[1] and "ap_timeout: 90s" in wifi[1]
+    assert "  networks:" not in wifi[1] and "\n  ssid:" not in wifi[1]
 
 
 def test_zone_action_refuses_a_zone_the_model_lacks(tmp_path: Path):

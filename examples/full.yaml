@@ -1,5 +1,5 @@
 # Rain Bird ESP-TM2 over its TX/RX port, with every feature the component has.
-# Pulls the component from GitHub. Pins are substitutions; set them to your wiring.
+# Uses the local component. Pins are substitutions; set them to your wiring.
 #
 # Turned on here, and worth knowing about:
 #   schedule.allow_writes  lets the schedule entities edit the controller's programs
@@ -25,6 +25,7 @@ esp32:
 logger:
 
 api:
+  reboot_timeout: 0s  # Allow setup and standalone use without an API client.
   encryption:
     key: !secret api_encryption_key
 
@@ -32,19 +33,17 @@ ota:
   - platform: esphome
     password: !secret ota_password
 
-wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
-
 # Home Assistant actions: run_zone, queue_zone, set_rain_delay, stop_watering.
 # They use the rain_delay and stop_watering ids below.
 packages:
-  actions: github://sjwright/rainbird-esphome/packages/ha-actions.yaml@main
+  wifi_setup: !include ../packages/wifi-setup.yaml
+  actions: !include ../packages/ha-actions.yaml
 
 external_components:
-  - source: github://sjwright/rainbird-esphome@main
+  - source:
+      type: local
+      path: ../components
     components: [rainbird]
-    refresh: 1d
 
 # Local time for clock sync and the schedule-changed timestamp.
 time:

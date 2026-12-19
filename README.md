@@ -13,7 +13,8 @@ controller's watering schedule.
 > been confirmed there: the ones still unconfirmed sit behind `experimental: true`,
 > and schedule editing is off until you set `schedule: allow_writes: true`.
 > [SPEC.md](SPEC.md) section 8 lists what is still open. There is no tagged
-> release yet, so the examples track `main`.
+> release yet. The quick start below tracks `main`, and the example files use
+> the local checkout.
 
 ## What you need
 
@@ -65,6 +66,59 @@ still has its LNK2 fitted.
 > **Turning off any zone switch stops all watering.** The controller has one
 > stop command and it stops everything. Turning off a zone that is only queued
 > does nothing.
+
+## Wi-Fi setup from a phone
+
+The minimal, full and ESP32-S3 examples use the local component
+and [Wi-Fi setup package](packages/wifi-setup.yaml). Keep the checkout together.
+The sniffer is a separate bench configuration.
+
+1. For a new device, run `python3 tools/setup_secrets.py` from the repository
+   root. It creates a private, git-ignored `examples/secrets.yaml` and refuses
+   to overwrite it. Keep a backup for OTA updates. If you already have that
+   file, keep your OTA password and API key and add a unique
+   `wifi_ap_password` (8–63 characters). No home network credentials are needed.
+2. Check the board and pins, then flash over USB with
+   `esphome run examples/minimal.yaml`. For an ESP32-S3 with 16 MB flash, use
+   `esphome run examples/esp32-s3.yaml` (GPIO4 TX, GPIO5 RX). You can leave
+   those pins disconnected while testing Wi-Fi. The full example also enables experimental
+   commands and schedule writes. For an existing device, use its current OTA
+   credentials for the upgrade or flash over USB. The minimal example now
+   requires an OTA password. Plan to set up Wi-Fi again when migrating.
+3. On the phone, join **RainBird Setup** using `wifi_ap_password`. Stay connected
+   even if the phone reports no internet. If the setup page does not appear,
+   open [http://192.168.4.1/](http://192.168.4.1/).
+4. Select your 2.4 GHz network, enter its password and save. Once connected,
+   the setup hotspot closes. Reconnect the phone to your home network.
+
+Power-cycle the board and confirm it reconnects without another prompt.
+To change networks, make the saved network unavailable for about 90 seconds,
+then join the setup hotspot again. Keep the hotspot password private because
+the portal also allows firmware uploads. OTA updates retain the saved network
+when you leave station credentials out of the YAML and preserve flash.
+
+### ESP32-S3 phone controls and BOOT button
+
+The S3 example needs ESPHome 2026.11.2 or later. For an existing secrets file,
+add a unique `web_password` before compiling. On the same trusted LAN, open
+[rainbird-s3.local](http://rainbird-s3.local/) or the board's IP. Sign in as
+`admin` with `web_password`. Digest authentication protects access but HTTP
+traffic is unencrypted. Keep port 80 off the public internet.
+
+The Chinese dashboard starts with four unnamed zones. Use 区域设置 to select
+4–8 zones and optionally name them. The ESP32 stores names across reboots
+and keeps names for hidden zones. Match the count to your actual hardware.
+The ESP32 indicator shows LAN reachability. The ESP-TM2 status comes from
+the controller link. Choose 1–100 minutes and confirm
+to start a zone. Starting replaces current watering. Stop affects **all zones**.
+The page reads status from the TM2 and disables controls when disconnected.
+
+On a running S3 with BOOT wired to GPIO0, hold BOOT for five seconds and
+release. Do not hold BOOT during reset. Join **RainBird Setup** and open
+[192.168.4.1/setup](http://192.168.4.1/setup) if no portal opens. If you submit
+nothing, the board retries its saved network after five minutes. Submitting a
+new network replaces the saved credentials, even if the password is wrong.
+If that happens, reconnect to the fallback hotspot to correct it.
 
 ## Hub options
 
